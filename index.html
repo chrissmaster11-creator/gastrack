@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GasTrack - Pang Delivery</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f0f0f;color:white;padding:16px;max-width:480px;margin:0 auto}
+.header{text-align:center;margin:16px 0}
+.header h1{font-size:28px}
+.header p{color:#aaa;font-size:13px}
+.card{background:#1c1c1e;border-radius:16px;padding:16px;margin-bottom:12px}
+.big{font-size:32px;font-weight:bold;color:#4ade80}
+.row{display:flex;gap:10px}
+.mini{flex:1;background:#2c2c2e;border-radius:12px;padding:12px;text-align:center}
+.mini b{display:block;font-size:18px;margin-top:4px}
+.mini span{font-size:11px;color:#aaa}
+input,select{width:100%;padding:12px;margin:6px 0;background:#2c2c2e;border:1px solid #444;color:white;border-radius:10px;font-size:15px}
+button{width:100%;padding:14px;background:#22c55e;color:black;font-weight:bold;border:none;border-radius:12px;font-size:16px;margin-top:8px}
+.entry{background:#1c1c1e;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.entry small{color:#aaa}
+.del{background:#ef4444;color:white;padding:6px 10px;border-radius:8px;width:auto;font-size:12px}
+</style>
+</head>
+<body>
+<div class="header"><h1>⛽ GasTrack</h1><p>Pang-delivery • Pang-araw-araw</p></div>
+
+<div class="card">
+<div style="font-size:12px;color:#aaa">TOTAL GASTOS NGAYONG BUWAN</div>
+<div class="big" id="totalCost">₱0</div>
+<div style="font-size:12px;color:#aaa;margin-top:8px" id="totalLiters">0 L • 0 km</div>
+</div>
+
+<div class="row">
+<div class="mini"><span>AVG KM/L</span><b id="avgKml">0</b></div>
+<div class="mini"><span>TOTAL DISTANCE</span><b id="totalDist">0 km</b></div>
+<div class="mini"><span>BYAHE</span><b id="count">0</b></div>
+</div>
+
+<div class="card">
+<h3 style="margin-bottom:8px">+ Bagong Pa-Gas</h3>
+<input type="date" id="date">
+<input type="number" id="odo" placeholder="Odo (km) ex: 12450">
+<input type="number" id="liters" placeholder="Liters ex: 2.5" step="0.01">
+<input type="number" id="price" placeholder="Price/L ex: 62.5" step="0.01">
+<input type="number" id="kita" placeholder="Kita sa Delivery (optional) ex: 800">
+<button onclick="addEntry()">I-SAVE</button>
+<p id="preview" style="font-size:12px;color:#4ade80;margin-top:8px"></p>
+</div>
+
+<div id="list"></div>
+<button onclick="clearAll()" style="background:#333;color:#fff">Burahin Lahat</button>
+
+<script>
+let data = JSON.parse(localStorage.getItem('gastrack')||'[]');
+document.getElementById('date').valueAsDate = new Date();
+function addEntry(){
+  let odo=+document.getElementById('odo').value;
+  let liters=+document.getElementById('liters').value;
+  let price=+document.getElementById('price').value;
+  let kita=+document.getElementById('kita').value||0;
+  let date=document.getElementById('date').value;
+  if(!odo||!liters||!price){alert('Lagyan mo Odo, Liters, at Price pare!');return;}
+  let prev = data.length ? data[data.length-1] : null;
+  let dist = prev ? odo - prev.odo : 0;
+  let total = liters*price;
+  let kml = liters? dist/liters : 0;
+  data.push({date,odo,liters,price,kita,total,dist,kml});
+  localStorage.setItem('gastrack',JSON.stringify(data));
+  document.getElementById('odo').value='';document.getElementById('liters').value='';document.getElementById('price').value='';document.getElementById('kita').value='';
+  render();
+}
+function render(){
+  let cost=0,lit=0,dist=0,kmlSum=0,kmlCount=0;
+  data.forEach(d=>{cost+=d.total;lit+=d.liters;dist+=d.dist; if(d.kml>0){kmlSum+=d.kml;kmlCount++;}});
+  document.getElementById('totalCost').innerText='₱'+cost.toFixed(2);
+  document.getElementById('totalLiters').innerText=lit.toFixed(2)+' L • '+dist.toFixed(0)+' km';
+  document.getElementById('avgKml').innerText=kmlCount?(kmlSum/kmlCount).toFixed(1):'0';
+  document.getElementById('totalDist').innerText=dist.toFixed(0)+' km';
+  document.getElementById('count').innerText=data.length;
+  let html='';
+  [...data].reverse().forEach((d,i)=>{
+    let realIdx = data.length-1-i;
+    html+=`<div class="entry"><div><b>${d.date}</b><br><small>Odo ${d.odo} • ${d.liters}L • ₱${d.price}/L<br>${d.dist?d.dist.toFixed(0)+' km • '+d.kml.toFixed(1)+' KM/L':''} ${d.kita?'• Kita ₱'+d.kita:''}</small></div><div style="text-align:right"><b>₱${d.total.toFixed(2)}</b><br><button class="del" onclick="del(${realIdx})">X</button></div></div>`;
+  });
+  document.getElementById('list').innerHTML=html||'<p style="text-align:center;color:#aaa;margin:20px">Wala pang entry. Add ka na pare!</p>';
+}
+function del(i){ if(confirm('Burahin to pare?')){data.splice(i,1);localStorage.setItem('gastrack',JSON.stringify(data));render();}}
+function clearAll(){ if(confirm('Burahin lahat?')){data=[];localStorage.removeItem('gastrack');render();}}
+render();
+</script>
+</body>
+</html>
